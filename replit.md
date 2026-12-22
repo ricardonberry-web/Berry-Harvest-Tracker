@@ -19,7 +19,8 @@ PWA para Android (Chrome) que regista pesagens de caixas de mirtilo em campo. Co
 ```text
 ├── artifacts/
 │   ├── api-server/         # Express API — porta 8080, rota /api
-│   └── mirtilo-app/        # React + Vite PWA — rota /
+│   ├── mirtilo-app/        # React + Vite PWA — rota /
+│   └── mirtilo-site/       # Página de apresentação do produto (React + Vite, estática)
 ├── lib/
 │   ├── api-spec/           # OpenAPI 3.1 spec + Orval config
 │   ├── api-client-react/   # React Query hooks gerados
@@ -81,6 +82,15 @@ Suporta pistolas HID tipo **Iatech BCST-35** (USB ou Bluetooth, modo teclado). D
 - **`/attendance`** — Entradas/Saídas diárias: caixa de selecção por trabalhador + barra fixa com 2 botões "Entrada (N)" e "Saída (N)" que aplicam a acção apenas aos seleccionados. Mostra hora de entrada, saída e total trabalhado.
 - **`/ranking`** — Ranking diário: filtro por data, ordenação por kg/kg-h/caixas/horas, opção "só com horas registadas", colunas Horas e **Kg/h** (calculados a partir de check-in/check-out reais), kg/h da equipa, exportação CSV.
 - **`/workers`** — Gestão de trabalhadores: listagem, pesquisa, criação, badges QR e **Folha de Horas** (modal por trabalhador com filtro de datas, valor/hora editável, cálculo automático do valor a pagar e exportação CSV). Botão Power por cartão para **ativar/desativar** (confirma na desativação) + filtro "Mostrar todos / Só ativos". Modal de edição com nome, switch ativo/inativo e Apagar (preferir desativar para preservar histórico). Inativos: nome riscado, pill vermelha "Inativo".
+
+## Página de apresentação (`artifacts/mirtilo-site`)
+
+Site de uma só página que apresenta o produto: demonstração animada do ecrã de pesagem, passos de utilização, funcionalidades, relatórios e equipamento. Mesma stack e mesmos tokens de marca da app (React, Vite, Tailwind), com `framer-motion` para as animações. É estático: não fala com a API.
+
+- Todos os números vêm de `src/lib/demo.ts` e são **dados de demonstração**.
+- `VITE_APP_URL` (opcional) — endereço da app; quando definido, aparecem os botões "Abrir a app".
+- `BASE_PATH` (opcional) — caminho base, se o site for servido numa subpasta.
+- Desenvolvimento: `pnpm --filter @workspace/mirtilo-site run dev` (porta 5174). Build: `pnpm --filter @workspace/mirtilo-site run build` → `artifacts/mirtilo-site/dist`.
 
 ## Componentes-chave
 
