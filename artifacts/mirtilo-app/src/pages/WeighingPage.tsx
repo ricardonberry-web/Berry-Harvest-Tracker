@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useScale } from "@/hooks/use-scale";
+import { SIMULATOR_SCALE_ID, setSimulatorEnabled } from "@/lib/scale-simulator";
 import { useQRScanner } from "@/hooks/use-qr-scanner";
 import { useBeep } from "@/hooks/use-beep";
 import {
@@ -60,7 +61,7 @@ const isValidGrams = (g: number) => Number.isInteger(g) && g >= MIN_GRAMS && g <
 export default function WeighingPage() {
   const {
     status: scaleStatus, reading, lastRaw, bytesReceived, lastByteAt,
-    isSupported: scaleSupported, connect: connectScale,
+    isSupported: scaleSupported, isSimulated: scaleSimulated, connect: connectScale,
   } = useScale();
   const queryClient = useQueryClient();
   const beep = useBeep();
@@ -413,7 +414,8 @@ export default function WeighingPage() {
 
     setIsProcessing(true);
     try {
-      const scaleId = weight.source === "scale" ? SCALE_ID : MANUAL_SCALE_ID;
+      const scaleId =
+        weight.source === "manual" ? MANUAL_SCALE_ID : scaleSimulated ? SIMULATOR_SCALE_ID : SCALE_ID;
       const rawLine =
         weight.source === "scale" ? (reading?.rawLine ?? "") : `${scaleId}:${weight.grams}g`;
 
@@ -732,6 +734,7 @@ export default function WeighingPage() {
                 {todayRecords.map((record) => {
                   const wasEdited = !!record.editedAt;
                   const isManual = !!record.scaleId?.includes("MANUAL");
+                  const isSimulated = record.scaleId === SIMULATOR_SCALE_ID;
                   return (
                     <li
                       key={record.id}
@@ -760,7 +763,7 @@ export default function WeighingPage() {
                         <span className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${
                           isManual ? "text-warning-foreground bg-warning/20" : "text-success bg-success/15"
                         }`}>
-                          {isManual ? "manual" : "balança"}
+                          {isManual ? "manual" : isSimulated ? "simulador" : "balança"}
                         </span>
                       )}
                       <span className="shrink-0 flex">
@@ -826,14 +829,18 @@ export default function WeighingPage() {
                     <p className="font-bold text-foreground leading-tight">Balança desligada</p>
                     {scaleSupported ? (
                       <>
-                        <p className="text-[13px] max-w-xs">Ligue o cabo USB e escolha a porta, ou introduza o peso à mão.</p>
+                        <p className="text-[13px] max-w-xs">
+                          {scaleSimulated
+                            ? "Simulador activo: ligue e use o painel para definir o peso."
+                            : "Ligue o cabo USB e escolha a porta, ou introduza o peso à mão."}
+                        </p>
                         <div className="flex flex-wrap justify-center gap-2 mt-1">
                           <button
                             onClick={connectScale}
                             className="press inline-flex items-center gap-2 h-11 px-4 bg-primary text-primary-foreground font-bold rounded-xl shadow-md shadow-primary/25"
                             data-testid="button-connect-scale-inline"
                           >
-                            <Usb className="w-4 h-4" /> Ligar balança FFN Baxtran
+                            <Usb className="w-4 h-4" /> {scaleSimulated ? "Ligar balança simulada" : "Ligar balança FFN Baxtran"}
                           </button>
                           <button
                             onClick={() => setWeightMode("manual")}
@@ -855,6 +862,15 @@ export default function WeighingPage() {
                           <Keyboard className="w-4 h-4" /> Usar modo Manual
                         </button>
                       </>
+                    )}
+                    {import.meta.env.DEV && !scaleSimulated && (
+                      <button
+                        onClick={() => setSimulatorEnabled(true)}
+                        className="text-[13px] font-semibold text-primary underline underline-offset-4"
+                        data-testid="button-enable-simulator"
+                      >
+                        Testar com balança simulada
+                      </button>
                     )}
                   </div>
                 )}

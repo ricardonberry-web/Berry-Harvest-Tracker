@@ -7,6 +7,7 @@ import { ConfirmProvider } from "@/components/ConfirmProvider";
 import { Layout } from "@/components/Layout";
 import { Spinner } from "@/components/Spinner";
 import { ScaleProvider } from "@/hooks/use-scale";
+import { simulatorEnabled } from "@/lib/scale-simulator";
 import { SessionContext, getStoredRole, clearRole } from "@/lib/session";
 import LoginPage from "@/pages/LoginPage";
 import WeighingPage from "@/pages/WeighingPage";
@@ -20,6 +21,8 @@ const AttendancePage = lazy(loadAttendance);
 const RankingPage = lazy(loadRanking);
 const WorkersPage = lazy(loadWorkers);
 const NotFound = lazy(() => import("@/pages/not-found"));
+// Test tool: only fetched when the simulator is switched on (?simulador=1).
+const ScaleSimulatorPanel = lazy(() => import("@/components/ScaleSimulatorPanel"));
 
 /** Warm the other pages while the browser is idle so tab switches are instant. */
 function preloadPages() {
@@ -86,6 +89,11 @@ function App() {
                 <Router />
               </Layout>
             </WouterRouter>
+            {simulatorEnabled && (
+              <Suspense fallback={null}>
+                <ScaleSimulatorPanel />
+              </Suspense>
+            )}
             <Toaster />
           </ScaleProvider>
         </ConfirmProvider>

@@ -131,6 +131,15 @@ Onde: Ranking (ranking e pesagens), Entrada/Saída (lista e modal de turnos), Eq
 - DB9 pin 2(RXD)↔3(TXD), pin 5(GND)
 - `scaleId` registado: `FFN-BAXTRAN-01` (balança) ou `MANUAL-MANUAL` (entrada manual)
 
+## Simulador de balança
+
+Para testar sem a balança física (qualquer browser, mesmo sem Web Serial):
+
+- Ligar: abrir a app com `?simulador=1` (fica lembrado no dispositivo). Desligar: `?simulador=0` ou "Desativar" no painel. Em desenvolvimento há também o atalho "Testar com balança simulada" no separador Balança.
+- `lib/scale-simulator.ts` cria uma porta série falsa que envia as mesmas tramas da FFN (`ST,GS:+  1.234kg\r\n`, 10 por segundo, em pedaços como no Bluetooth). O `use-scale.ts` usa-a em vez de `navigator.serial`, por isso o parser, a estabilidade, o watchdog e a recuperação de erros são os de produção.
+- `components/ScaleSimulatorPanel.tsx` — painel flutuante: modo **Manual** (peso escolhido, sobrecarga) e **Automático** (põe e tira caixas com pesos ao acaso), mais "Pausar envio" e "Cortar ligação" para testar falhas.
+- As pesagens feitas com o simulador ficam com `scaleId` `SIMULADOR-01` e aparecem como "simulador" no histórico.
+
 ## Modos de Pesagem
 
 A página de pesagem tem 2 modos seleccionáveis por separadores:

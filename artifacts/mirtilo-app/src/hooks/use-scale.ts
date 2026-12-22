@@ -1,4 +1,5 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { scaleSimulator, simulatorEnabled } from "@/lib/scale-simulator";
 
 export type ScaleStatus = "DISCONNECTED" | "CONNECTING" | "CONNECTED" | "ERROR";
 export type WeightStatus = "STABLE" | "UNSTABLE" | "OVERLOAD" | "UNDERLOAD" | "ERROR" | "READING";
@@ -23,6 +24,8 @@ interface ScaleContextValue {
   lastByteAt: number;
   /** False when the browser has no Web Serial API (anything but Chrome/Edge). */
   isSupported: boolean;
+  /** True when readings come from the built-in simulator instead of a real scale. */
+  isSimulated: boolean;
   connect: () => Promise<void>;
   disconnect: () => Promise<void>;
 }
@@ -272,7 +275,7 @@ export function ScaleProvider({ children }: { children: ReactNode }) {
       }
     } catch (err: any) {
       console.error("[Scale] Read loop error:", err);
-      setError("Ligação à balança perdida. Verifique o cabo e volte a ligar.");
+      setError("Ligação à balança perdida. Verifique o cabo ou o Bluetooth e volte a ligar.");
       setStatus("ERROR");
       setReading(null);
       // Release the port, otherwise the next "Ligar" fails with "port already open".
@@ -312,14 +315,18 @@ export function ScaleProvider({ children }: { children: ReactNode }) {
 
   const connect = useCallback(async () => {
     try {
-      if (!isSerialSupported) {
+      if (!simulatorEnabled && !isSerialSupported) {
         throw new Error("Este browser não suporta ligação à balança. Use o Chrome ou o Edge, ou o modo Manual.");
       }
       setStatus("CONNECTING");
       setError(null);
 
-      // @ts-ignore
-      const port = await navigator.serial.requestPort();
+      // The simulator hands over a port with the same surface as a real one,
+      // so everything from here on is the production code path.
+      const port = simulatorEnabled
+        ? scaleSimulator.createPort()
+        // @ts-ignore
+        : await navigator.serial.requestPort();
       await openPort(port);
     } catch (err: any) {
       setStatus("DISCONNECTED");
@@ -333,7 +340,8 @@ export function ScaleProvider({ children }: { children: ReactNode }) {
   // Auto-reconnect: if the operator already authorised exactly one port in a
   // previous session, reopen it on start-up so they don't have to pick it again.
   useEffect(() => {
-    if (!isSerialSupported) return;
+    // Never grab the real scale while the simulator is on.
+    if (!isSerialSupported || simulatorEnabled) return;
     let cancelled = false;
     (async () => {
       try {
@@ -376,7 +384,7 @@ export function ScaleProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const value: ScaleContextValue = { status, reading, error, lastRaw, bytesReceived, lastByteAt, isSupported: isSerialSupported, connect, disconnect };
+  const value: ScaleContextValue = { status, reading, error, lastRaw, bytesReceived, lastByteAt, isSupported: isSerialSupported || simulatorEnabled, isSimulated: simulatorEnabled, connect, disconnect };
   return createElement(ScaleContext.Provider, { value }, children);
 }
 
